@@ -1,0 +1,40 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgis/postgis:15-3.3
+    environment:
+      POSTGRES_USER: resq
+      POSTGRES_PASSWORD: resq_dev_password
+      POSTGRES_DB: resq_network
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  api:
+    build: ./apps/api
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://resq:resq_dev_password@postgres:5432/resq_network
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=resq-super-secret-jwt-key-change-in-production-2026
+      - REFRESH_SECRET=resq-refresh-secret-key-2026
+      - ML_SERVICE_URL=http://ml-service:8000
+  ml-service:
+    build: ./ml-service
+    ports:
+      - "8000:8000"
+  web:
+    build: ./apps/web
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:3001
+volumes:
+  postgres_data:
